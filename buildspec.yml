@@ -1,0 +1,43 @@
+version: 0.2
+
+env:
+  variables:
+    ECR_REPO_URL: "897729126217.dkr.ecr.ap-south-1.amazonaws.com/aws-demo"
+    IMAGE_TAG: "latest"
+    AWS_DEFAULT_REGION: "ap-south-1"
+    CODEBUILD_RESOLVED_SOURCE_VERSION:
+
+
+phases:
+  install:
+    runtime-versions:
+      java: 21
+    commands:
+      - echo Installing Maven and AWS CLI...
+      - apt-get update && apt-get install -y maven jq
+  pre_build:
+    commands:
+      - echo Logging in to Amazon ECR...
+      - docker -v
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin 897729126217.dkr.ecr.ap-south-1.amazonaws.com
+      - echo Build started on `date`
+      - echo Compiling the Java code and building the jar...
+      - mvn clean package
+  build:
+    commands:
+      - echo Building the Docker image...
+      - docker build -t ${ECR_REPO_URL}:${IMAGE_TAG} .
+
+  post_build:
+    commands:
+      - echo Pushing the docker image to ECR
+      - docker push ${ECR_REPO_URL}:${IMAGE_TAG}
+
+artifacts:
+  files:
+    - target/**/*
+
+logging:
+  cloudwatch:
+    enables: true
+
